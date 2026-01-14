@@ -1,0 +1,329 @@
+# Fortech Angular Project - Cursor AI Development Rules
+
+## Tech Stack
+
+- **Framework**: Angular 20 with standalone components (no NgModules)
+- **Language**: TypeScript 5.8+ with strict mode enabled
+- **Styling**: SCSS + Tailwind CSS 3.1+
+- **State Management**: RxJS 7.8+ and Angular Signals
+- **UI Library**: Angular Material 20.2+
+- **Build Tool**: Angular Build (Vite-based)
+- **Linting**: ESLint with Angular-specific rules
+- **Code Formatting**: Prettier
+
+## Architecture Patterns
+
+### Clean Architecture Structure
+
+This project follows Clean Architecture with three distinct layers per feature:
+
+1. **Core Layer** (`core/`)
+   - **Entities**: Domain models and interfaces (`*.entity.ts`)
+   - **Repositories**: Abstract interfaces defining data contracts (`*.repository.ts`)
+   - **Use Cases**: Business logic orchestration (`*.use-case.ts`)
+   - **Rules**: Core layer NEVER imports from Data or Presentation layers
+
+2. **Data Layer** (`data/`)
+   - **Repository Implementations**: Concrete implementations (`*.repository-impl.ts`)
+   - **Data Sources**: API clients and remote data access (`*.data-sources.ts`)
+   - **DTOs**: Data transfer objects for API communication (`*.dto.ts`)
+   - **Mappers**: Transformations between DTOs and Entities (`*.mapper.ts`)
+   - **Enums**: Feature-specific enumerations (`*.enum.ts`)
+   - **Config**: Feature-specific configuration files
+
+3. **Presentation Layer** (`presentation/`)
+   - **Pages**: Route-level components (`pages/`)
+   - **Components**: Feature-specific reusable components (`components/`)
+   - **Rules**: Presentation layer can import from Core and Data layers
+
+### Feature Structure
+
+Each feature follows this structure:
+```
+features/{feature-name}/
+├── core/
+│   ├── entities/
+│   ├── repositories/
+│   └── use-cases/
+├── data/
+│   ├── repositories/
+│   ├── data-sources/
+│   ├── models/
+│   ├── mappers/
+│   └── enums/
+├── presentation/
+│   ├── pages/
+│   └── components/
+├── {feature}.providers.ts
+└── {feature}.routes.ts
+```
+
+### Dependency Injection Pattern
+
+- Use `inject()` function for dependency injection (not constructor injection)
+- All feature dependencies registered in `{feature}.providers.ts`
+- Providers exported as array and spread into `app.config.ts`
+- Abstract repositories provided via `provide: AbstractRepository, useClass: ConcreteImplementation`
+
+### Use Case Pattern
+
+- Each business operation has a dedicated Use Case class
+- Use Cases are injectable services (`@Injectable({ providedIn: 'root' })`)
+- Use Cases inject repositories, not data sources directly
+- Use Cases return Observables for async operations
+- Naming: `{Action}{Entity}UseCase` (e.g., `GetDocumentsUseCase`)
+
+### Repository Pattern
+
+- Abstract repository interfaces in `core/repositories/`
+- Concrete implementations in `data/repositories/`
+- Repository implementations inject data sources
+- Repositories transform DTOs to Entities using mappers
+- Naming: `{Entity}Repository` (abstract), `{Entity}RepositoryImpl` (concrete)
+
+## Naming Conventions
+
+### Files
+- **Components**: `{name}.component.ts`, `{name}.component.html`, `{name}.component.scss`
+- **Services**: `{name}.service.ts`
+- **Use Cases**: `{action}-{entity}.use-case.ts` (kebab-case)
+- **Repositories**: `{entity}.repository.ts` (abstract), `{entity}.repository-impl.ts` (concrete)
+- **Entities**: `{name}.entity.ts`
+- **DTOs**: `{name}.dto.ts`
+- **Mappers**: `{name}.mapper.ts`
+- **Enums**: `{name}.enum.ts`
+- **Routes**: `{feature}.routes.ts`
+- **Providers**: `{feature}.providers.ts`
+- **Guards**: `{name}.guard.ts`
+- **Interceptors**: `{name}.interceptor.ts`
+- **Directives**: `{name}.directive.ts`
+- **Pipes**: `{name}.pipe.ts`
+- **Utils**: `{name}.utils.ts`
+
+### Classes and Interfaces
+- **Components**: `{Name}Component` (PascalCase)
+- **Services**: `{Name}Service` (PascalCase)
+- **Use Cases**: `{Action}{Entity}UseCase` (PascalCase)
+- **Repositories**: `{Entity}Repository` (abstract), `{Entity}RepositoryImpl` (concrete)
+- **Entities**: `{Name}Entity` (PascalCase)
+- **DTOs**: `{Name}Dto` (PascalCase)
+- **Interfaces**: PascalCase (e.g., `GetDocumentEntity`)
+
+### Selectors
+- **Components**: `app-{kebab-case}` (e.g., `app-internal-outgoing`)
+- **Directives**: `app{camelCase}` (e.g., `appVisible`)
+
+### Variables and Functions
+- **Variables**: camelCase (e.g., `documentList`, `isLoading`)
+- **Functions**: camelCase (e.g., `loadDocuments()`, `handleSubmit()`)
+- **Constants**: UPPER_SNAKE_CASE (e.g., `MAX_PAGE_SIZE`)
+- **Signals**: camelCase (e.g., `documents = signal<...>()`)
+
+## File Organization Rules
+
+### Path Aliases (ALWAYS USE THESE)
+
+- `@app/*` → `src/app/*`
+- `@features/*` → `src/app/features/*`
+- `@shared/*` → `src/app/shared/*`
+- `@env/*` → `src/environments/*`
+- `@environments/*` → `src/environments/*`
+- `@assets/*` → `src/assets/*`
+
+**Rule**: NEVER use relative paths like `../../../`. Always use path aliases.
+
+### Import Order
+
+1. Angular imports (`@angular/*`)
+2. External library imports (rxjs, moment, etc.)
+3. Internal imports grouped by path alias:
+   - `@app/*`
+   - `@env/*` or `@environments/*`
+   - `@core/*`
+   - `@shared/*`
+   - `@features/*`
+   - `@assets/*`
+4. Relative imports (only within same directory)
+
+Each group separated by blank line. Alphabetize within groups.
+
+### Shared Code Organization
+
+- **Components**: `shared/components/{component-name}/`
+- **Services**: `shared/services/{name}.service.ts`
+- **Guards**: `shared/guards/{name}.guard.ts`
+- **Interceptors**: `shared/interceptors/{name}.interceptor.ts`
+- **Directives**: `shared/directive/{name}.directive.ts`
+- **Pipes**: `shared/pipes/{name}.pipe.ts`
+- **Utils**: `shared/utils/{name}.utils.ts`
+- **Constants**: `shared/constants/{name}.ts`
+- **Types**: `shared/types/{name}.type.ts`
+- **Layout**: `shared/layout/{component-name}/`
+
+## Code Style Guidelines
+
+### TypeScript
+
+- Use strict mode (enforced in tsconfig.json)
+- Prefer interfaces over types for object shapes
+- Use `readonly` for immutable properties
+- Use type assertions sparingly, prefer type guards
+- Define explicit return types for public methods
+- Use `unknown` instead of `any` when type is truly unknown
+
+### Angular Components
+
+- Use standalone components (no NgModules)
+- Use `inject()` for dependency injection
+- Use Signals for component state: `signal<T>()`, `computed()`, `effect()`
+- Use `input()` and `output()` for component I/O
+- Use `DestroyRef` with `takeUntilDestroyed()` for subscription cleanup
+- Implement `OnInit` only when necessary
+- Use `ChangeDetectionStrategy.OnPush` when possible
+
+### RxJS Patterns
+
+- Use `pipe()` for operator chaining
+- Use `takeUntilDestroyed()` for automatic subscription cleanup
+- Prefer `map()`, `filter()`, `switchMap()` over nested subscriptions
+- Use `firstValueFrom()` or `lastValueFrom()` for one-time async operations
+- Handle errors with `catchError()` or `.subscribe({ error: ... })`
+
+### Styling
+
+- Use Tailwind CSS utility classes for styling
+- Use SCSS for complex styles or component-specific styles
+- Use CSS custom properties (variables) from theme
+- Follow BEM-like naming for custom CSS classes
+- Use `:host` selector for component-level styles
+
+### Error Handling
+
+- Use try-catch for synchronous operations
+- Handle Observable errors in subscribe or catchError
+- Provide user-friendly error messages
+- Log errors appropriately (consider error tracking service)
+
+## Environment Configuration
+
+### Multi-Client Support
+
+The project supports multiple clients (moe, moh, moi) with:
+- Environment-specific configs in `src/environments/`
+- Build configurations in `angular.json`
+- Feature flags in environment objects
+- Client-specific assets and branding
+
+### Environment Files
+
+- `environment.ts` - Base/default configuration
+- `environment.development.ts` - Development overrides
+- `environment.staging.ts` - Staging configuration
+- `environment.moe.ts` - MOE client configuration
+- `environment.moh.ts` - MOH client configuration
+- `environment.moi.ts` - MOI client configuration
+
+### Feature Flags
+
+Check `environment.features.*` before implementing feature-specific logic.
+
+## Routing
+
+- Use lazy loading: `loadChildren: () => import('...')`
+- Use `loadComponent` for standalone route components
+- Define routes in `{feature}.routes.ts` with default export
+- Use `canActivate` guards for route protection
+- Use `data` property for route metadata
+- Use `withComponentInputBinding()` for route params
+
+## Testing Considerations
+
+- Skip test files by default (configured in angular.json)
+- Focus on integration testing over unit testing
+- Test use cases and repository implementations
+- Mock data sources, not repositories
+
+## Common Patterns
+
+### Loading States
+
+```typescript
+isLoading = signal(false);
+
+loadData() {
+  this.isLoading.set(true);
+  this.useCase.execute(params)
+    .pipe(takeUntilDestroyed(this.destroyRef))
+    .subscribe({
+      next: (data) => {
+        this.data.set(data);
+        this.isLoading.set(false);
+      },
+      error: () => {
+        this.isLoading.set(false);
+      }
+    });
+}
+```
+
+### Pagination
+
+```typescript
+readonly PAGINATION_DATA = signal<FilterEntity>({
+  page: 1,
+  count: 10,
+  filter: { ... }
+});
+```
+
+### Entity Definition
+
+```typescript
+export interface {Name}Entity {
+  id: string;
+  // ... other properties
+}
+```
+
+### Use Case Implementation
+
+```typescript
+@Injectable({ providedIn: 'root' })
+export class {Action}{Entity}UseCase {
+  repo = inject({Entity}Repository);
+  
+  execute(params: {Params}Entity) {
+    return this.repo.{method}(params);
+  }
+}
+```
+
+## Context-First Development
+
+Before implementing new features:
+
+1. **Explore Existing Features**: Review similar features (documents, dashboard, roles) for patterns
+2. **Check Shared Components**: Look for reusable components in `shared/components/`
+3. **Review Environment Configs**: Check for feature flags or client-specific requirements
+4. **Follow Established Patterns**: Match existing code structure and naming conventions
+5. **Use Path Aliases**: Always use `@features/*`, `@shared/*`, etc.
+
+## Prohibited Practices
+
+- ❌ Using relative paths (`../../../`)
+- ❌ Creating NgModules (use standalone components)
+- ❌ Importing from outer layers (Core → Data/Presentation)
+- ❌ Using `any` type (use `unknown` or proper types)
+- ❌ Constructor injection (use `inject()`)
+- ❌ Manual subscription cleanup (use `takeUntilDestroyed()`)
+- ❌ Creating features without following the three-layer structure
+- ❌ Mixing business logic in components (use Use Cases)
+
+## Reference Examples
+
+- **Feature Example**: `features/documents/` - Complete feature implementation
+- **Component Example**: `shared/components/button/` - Reusable component pattern
+- **Use Case Example**: `features/documents/core/use-cases/get-documents.use-case.ts`
+- **Repository Example**: `features/documents/core/repositories/document.repository.ts`
+- **Route Example**: `features/documents/documents.routes.ts`
+- **Provider Example**: `features/documents/documents.providers.ts`
